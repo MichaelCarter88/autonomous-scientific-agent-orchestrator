@@ -1,0 +1,37 @@
+policy: latency_and_context_aware
+token_window_threshold: 32000
+max_attempts: 4
+request_timeout_seconds: 90
+
+providers:
+  - name: moonshot-kimi
+    base_url: https://api.moonshot.ai/v1
+    model: kimi-k2.5
+    api_key_env: MOONSHOT_API_KEY
+    context_window: 256000
+    expected_latency_ms: 1800
+    long_context: true
+
+  - name: deepseek-v4-flash
+    base_url: https://api.deepseek.com/v1
+    model: deepseek-v4-flash
+    api_key_env: DEEPSEEK_API_KEY
+    context_window: 128000
+    expected_latency_ms: 900
+    long_context: false
+
+  - name: qwen3.8-flash
+    base_url: https://dashscope.aliyuncs.com/compatible-mode/v1
+    model: qwen3.8-flash
+    api_key_env: DASHSCOPE_API_KEY
+    context_window: 128000
+    expected_latency_ms: 1100
+    long_context: false
+
+  - name: glm-4.7-flash
+    base_url: https://open.bigmodel.cn/api/paas/v4
+    model: glm-4.7-flash
+    api_key_env: ZHIPU_API_KEY
+    context_window: 128000
+    expected_latency_ms: 1000
+    long_context: false
