@@ -249,4 +249,4 @@ experimental findings.
 
 ## License
 
-No license is specified. Add a license before redistributing this project.
+This project is released under the MIT License. See [`LICENSE`](LICENSE) for details.
