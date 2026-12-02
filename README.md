@@ -138,6 +138,115 @@ Benchmark comparisons should use the same source corpus, claim set, model/versio
 - The literature verifier analyzes only submitted text and context; it does not establish source authenticity or replace expert review.
 - Latency-aware ordering uses configured estimates and should be updated from deployment telemetry.
 
+## Phase 2: Multimodal Scientific Ingestion & Generative Media Research (Vision, Audio, Image & Video)
+
+This additive research layer uses Fal's asynchronous inference queue for
+vision/OCR, audio transcription, image synthesis, and video generation. It
+preserves the existing text-based claim extraction, verification, and routing
+modules. Fal outputs remain candidate observations and generated media is
+illustrative; neither replaces source-grounded verification or engineering
+review.
+
+```text
+       Scanned schematics / audio / verified claim graph
+                           |
+                           v
+                 FalMultimodalRouter
+             (FAL_KEY, endpoint model IDs, telemetry)
+             /         |         |          \
+            v          v         v           v
+          Vision      Audio     Image        Video
+          OCR/VLM     ASR       synthesis    generation
+            |          |         |            |
+            v          v         v            v
+       Claims +     Timed       Diagram     State-transition
+       page/box     assertions  + optional   visualization
+       provenance   + spec      critique     for review
+             \         |          |          /
+              \        v          v         /
+                Existing text claim graph
+                           |
+                           v
+                    Human evaluation
+```
+
+| Modality | Module | Input | Output |
+|---|---|---|---|
+| Vision/OCR | `VisionSchematicParser` | HTTPS image URL for a blueprint, plot, or table | OCR text and normalized claim nodes with page and bounding-box provenance where returned by the endpoint |
+| Audio | `AudioBriefingAuditor` | HTTPS audio URL | Transcript, timestamped segments when available, and candidate numeric comparisons against a written specification |
+| Image | `DiagramSynthesizer` | Claim graph with supported/verified nodes | Illustrative diagram, optionally critiqued by a configured vision-language endpoint |
+| Video | `SimulationRenderer` | Verified physical specification and optional starting frame | Short visual state-transition clip for human inspection |
+
+### Configuration and quickstart
+
+Install the existing dependencies and supply the Fal key through the
+environment. Optional per-modality model IDs can be overridden without
+modifying source:
+
+```bash
+export FAL_KEY="..."
+export FAL_MODEL_VISION="fal-ai/florence-2-large/ocr-with-region"
+export FAL_MODEL_AUDIO="fal-ai/whisper"
+export FAL_MODEL_IMAGE="fal-ai/flux/schnell"
+export FAL_MODEL_VIDEO="minimax/h3/text-to-video"
+```
+
+Endpoint input and result schemas differ. Confirm model-specific fields and
+availability before sending live requests. The following illustrates a
+blueprint OCR request; the image must be accessible to Fal or supplied as a
+data URI:
+
+```python
+import asyncio
+
+from src.multimodal import FalMultimodalRouter
+from src.multimodal.vision_schematic_parser import VisionSchematicParser
+
+
+async def main() -> None:
+    async with FalMultimodalRouter() as router:
+        parsed = await VisionSchematicParser(router).parse(
+            "https://example.org/blueprint.png",
+            document_id="drawing-001",
+            page_number=1,
+        )
+        print(parsed.model_dump_json(indent=2))
+        print(router.telemetry)
+
+
+asyncio.run(main())
+```
+
+The audio auditor accepts a written specification and reports candidate spoken
+parameter matches. Diagram/video outputs should be reviewed against the
+original claims and are not physical simulations or fabrication-ready
+drawings. Use a vision-language model override to request automated render
+critique; OCR-only endpoints are not sufficient for geometric reasoning.
+
+### Research questions
+
+- How reliably do OCR/VLM endpoints preserve units, dimensional leaders, and
+  row/column associations in degraded engineering scans?
+- What are ASR error rates for spoken numeric values, units, and corrections,
+  and how much timestamp fidelity is retained?
+- Do generated diagrams preserve topology and labels from verified claim
+  graphs, and which contradictions can a separate vision-language pass detect?
+- Can short generated video communicate state transitions without implying
+  unmodeled forces or physical validity?
+
+See [`docs/MULTIMODAL_RESEARCH.md`](docs/MULTIMODAL_RESEARCH.md) for the
+evaluation protocol, dataset schema, and research roadmap. Run the synthetic,
+credential-free benchmark with:
+
+```bash
+python benchmarks/fal_multimodal_benchmark.py --dry-run
+```
+
+The benchmark script accepts human-labeled evaluation records and reports
+claim extraction precision/recall/F1, audio-to-spec parameter agreement,
+diagram-fidelity ratings, and latency. Synthetic dry-run values are not
+experimental findings.
+
 ## License
 
 No license is specified. Add a license before redistributing this project.
